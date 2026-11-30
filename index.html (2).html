@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify: 2 minutes to your e-card</title>
+<style>
+:root{--bg:#F3F6FA;--ink:#14213D;--mut:#5B6B85;--b:#2F5BFF;--g:#12A57F;--w:#FFB703;--r:#C93B3B;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;padding-bottom:84px}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 6px;letter-spacing:-.5px;line-height:1.15}
+h2{font-size:18px;margin:22px 0 8px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 0 #dde4ef}
+button,select,input{font:inherit}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:16px;background:var(--b);color:#fff;font-weight:700;font-size:17px;cursor:pointer;margin-top:12px}
+.btn.alt{background:#E6ECFF;color:var(--b)}.btn.wa{background:#1B9E52}
+.btn.sm{min-height:44px;width:auto;padding:0 14px;font-size:14px;margin:0;flex:none}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 0}
+input,select{width:100%;min-height:52px;border:2px solid #D5DDEB;border-radius:14px;padding:0 14px;background:#fff;color:var(--ink);margin-top:4px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--w);outline-offset:1px}
+input.bad{border-color:var(--r)}
+.err{color:var(--r);font-size:13px;min-height:18px;margin-top:3px;font-weight:500}
+.bar{height:12px;background:#E3E9F4;border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .5s}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top{display:flex;align-items:center;gap:14px}
+.tag{font-size:12px;font-weight:700;border-radius:9px;padding:3px 8px;background:#FFF1CC;color:#7A5600}
+.rank{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center;flex:none;font-size:14px}
+.big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1}
+.guard{font-size:12.5px;color:var(--mut);margin-top:12px}
+.x{border:0;background:none;color:var(--r);font-weight:700;min-height:44px;padding:0 6px;cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #dde4ef}
+nav button{flex:1;min-height:64px;border:0;background:none;font-weight:700;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--b);box-shadow:inset 0 3px var(--b)}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;max-width:448px;margin:auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<nav><button data-tab="me">My details</button><button data-tab="hr">HR view</button></nav>
+<script>
+// ALL DATA BELOW IS DUMMY. No real person. Stored only in this browser (localStorage).
+const KEY="verify_demo_v2"; // bumped so browsers load the corrected dummy seed
+const SEED=[
+{id:"EMP-1001",n:"Asha Verma",t:"Sales",dob:"1990-04-12",sp:{n:"Rohan Verma",dob:"1988-09-03"},kids:[{n:"Anya Verma",dob:"2016-05-20"}],v:1},
+{id:"EMP-1002",n:"Ben Dsouza",t:"Sales",dob:"1985-01-30",sp:null,kids:[{n:"Leo Dsouza",dob:"2018-03-02"}],v:0},
+{id:"EMP-1003",n:"Chitra Rao",t:"Sales",dob:"1992-11-08",sp:null,kids:[],v:1},
+{id:"EMP-1004",n:"Dev Malhotra",t:"Ops",dob:"1989-07-14",sp:{n:"Meera Malhotra",dob:"1989-10-10"},kids:[],v:0},
+{id:"EMP-1005",n:"Esha Nair",t:"Ops",dob:"1994-02-19",sp:{n:"Kabir Nair",dob:"1992-12-12"},kids:[],v:1},
+{id:"EMP-1006",n:"Farid Khan",t:"Ops",dob:"1987-06-25",sp:null,kids:[],v:0},
+{id:"EMP-1007",n:"Gita Iyer",t:"Finance",dob:"1991-03-15",sp:null,kids:[{n:"Ira Iyer",dob:"2020-08-09"}],v:0},
+{id:"EMP-1008",n:"Hari Menon",t:"Finance",dob:"1983-12-01",sp:{n:"Lata Menon",dob:"1985-05-05"},kids:[{n:"Om Menon",dob:"2012-02-14"},{n:"Uma Menon",dob:"2015-07-30"}],v:1},
+{id:"EMP-1009",n:"Isha Kapoor",t:"Finance",dob:"1996-08-22",sp:null,kids:[],v:0},
+{id:"EMP-1010",n:"Jai Sethi",t:"Finance",dob:"1995-01-05",sp:null,kids:[],v:0}];
+const clone=x=>JSON.parse(JSON.stringify(x));
+function load(){try{const x=localStorage.getItem(KEY);if(x)return JSON.parse(x)}catch(e){}return clone(SEED)}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S.data))}catch(e){}}
+let S={tab:"me",step:0,me:null,d:null,tried:false,data:load()};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const iso2t=i=>i?i.split("-").reverse().join("/"):"";
+function t2iso(t){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t);if(!m)return null;const d=+m[1],mo=+m[2],y=+m[3],x=new Date(y,mo-1,d);
+ return x.getFullYear()===y&&x.getMonth()===mo-1&&x.getDate()===d?`${m[3]}-${m[2]}-${m[1]}`:null}
+function age(i){const p=i.split("-").map(Number),n=new Date();let a=n.getFullYear()-p[0];if(n<new Date(n.getFullYear(),p[1]-1,p[2]))a--;return a}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2800)}
+
+// ---- validation (path like "dob", "sp.dob", "kids.0.dob") ----
+function check(path,val){
+ const last=path.split(".").pop();
+ if(last==="n")return /^[A-Za-z][A-Za-z .'-]+$/.test(val.trim())?"":"Use letters only, as printed on the ID.";
+ if(last==="id"){if(!/^EMP-\d{4}$/.test(val))return "Format is EMP-1234.";
+  const o=S.data.find(e=>e.id===val&&e!==S.me);return o?`This ID is also on ${o.n.split(" ")[0]}'s record. Check your ID.`:""}
+ if(last==="dob"){const i=t2iso(val);if(!i)return "Type it as DD/MM/YYYY, a real date.";const a=age(i);
+  if(a<0)return "That date is in the future.";
+  const r=path==="dob"?[18,70,"Employees are 18 to 70. Check the year."]:path.startsWith("sp")?[18,95,"That age looks off. Check the year."]:[0,25,"Children covered are 0 to 25 years."];
+  if(a<r[0]||a>r[1])return r[2];
+  if(path.startsWith("kids")){const e=t2iso(S.d.dob);if(e&&a>=age(e))return "A child cannot be older than you."}
+  return ""}
+ return ""}
+function ref(path){const p=path.split(".");let o=S.d;for(let i=0;i<p.length-1;i++)o=o[p[i]];return[o,p[p.length-1]]}
+function paths(step){const a=["n","id","dob"];if(step===0)return a;const b=[];if(S.d.sp)b.push("sp.n","sp.dob");S.d.kids.forEach((k,i)=>b.push(`kids.${i}.n`,`kids.${i}.dob`));return b}
+function firstErr(step){return paths(step).find(p=>{const[o,k]=ref(p);return check(p,o[k])})}
+
+// ---- views ----
+const teams=()=>[...new Set(S.data.map(e=>e.t))].map(t=>{const m=S.data.filter(e=>e.t===t),v=m.filter(e=>e.v).length;return{t,n:m.length,v,p:Math.round(100*v/m.length)}}).sort((a,b)=>b.p-a.p||b.n-a.n);
+const tp=t=>teams().find(x=>x.t===t);
+function ring(p,sz=76){const r=sz/2-7,c=2*Math.PI*r,h=sz/2;
+ return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-label="${p}% done"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#E3E9F4" stroke-width="9"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${p==100?"#12A57F":"#2F5BFF"}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${h} ${h})" style="transition:stroke-dasharray .5s"/><text x="50%" y="55%" text-anchor="middle" font-weight="700" font-size="${sz/5}" fill="#14213D">${p}%</text></svg>`}
+function fld(path,lab,ph,date){const[o,k]=ref(path),v=o[k],e=(v||S.tried)?check(path,v):"";
+ return `<label>${lab}<input data-p="${path}" value="${esc(v)}" placeholder="${ph}" ${date?'inputmode="numeric" maxlength="10"':""} autocomplete="off" class="${e?"bad":""}"><div class="err">${e}</div></label>`}
+function proof(){const x=tp(S.me.t);return `<div class="card"><div class="row"><b>${x.p}% of ${esc(x.t)} has verified</b><span class="mut">${x.v} of ${x.n}</span></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`}
+const guard=`<p class="guard">By tapping, you agree Nova may share your name, date of birth and family members with your insurer to issue e-cards. We never ask for health or claims information. Prototype: your data stays in this browser.</p>`;
+function me(){
+ if(!S.me)return `<h1>Hi! Check your family cover in 60 seconds.</h1><p class="mut">Your company renews its health insurance on 1 April. Confirm 3 things so your e-card is ready on day one.</p>
+ <div class="card"><label>Demo only: pick who you are<select id="who">${S.data.map((e,i)=>`<option value="${i}">${esc(e.n)} (${esc(e.t)})${e.v?" ✓":""}</option>`).join("")}</select></label><button class="btn" data-a="start">Start</button></div>${guard}`;
+ if(S.step===0)return `<div class="top">${ring(0)}<div><h1>Is this you?</h1><p class="mut">Step 1 of 2. Fix anything that is wrong.</p></div></div>${proof()}
+ <div class="card">${fld("n","Full name","As on your ID")}${fld("id","Employee ID","EMP-1234")}${fld("dob","Date of birth","DD/MM/YYYY",1)}</div>
+ <button class="btn" data-a="next0">Looks right</button>${guard}`;
+ if(S.step===1){const sp=S.d.sp;return `<div class="top">${ring(50)}<div><h1>Who else is covered?</h1><p class="mut">Step 2 of 2. Add anyone missing so they get an e-card too.</p></div></div>
+ <div class="card">${sp?`<div class="row"><b>Spouse</b><button class="x" data-a="rmsp">Remove</button></div>${fld("sp.n","Spouse name","As on their ID")}${fld("sp.dob","Spouse date of birth","DD/MM/YYYY",1)}`:`<b>Married? Add your spouse.</b><p class="mut">Without it, they will have no e-card on 1 April.</p><button class="btn alt" data-a="addsp">+ Add spouse</button>`}</div>
+ <div class="card"><b>Children</b>${S.d.kids.length?"":`<p class="mut">Have kids? Add them so they are covered too.</p>`}${S.d.kids.map((k,i)=>`<div class="row" style="margin-top:12px"><b>Child ${i+1}</b><button class="x" data-a="rmkid" data-i="${i}">Remove</button></div>${fld(`kids.${i}.n`,"Name","As on their ID")}${fld(`kids.${i}.dob`,"Date of birth","DD/MM/YYYY",1)}`).join("")}<button class="btn alt" data-a="addkid">+ Add a child</button></div>
+ <button class="btn" data-a="finish">Looks right, finish</button><button class="btn alt" data-a="back">Back</button>${guard}`}
+ const x=tp(S.me.t),left=S.data.filter(e=>!e.v&&e.t===S.me.t);
+ return `<div style="text-align:center">${ring(100,120)}<h1>You're verified, ${esc(S.me.n.split(" ")[0])}!</h1><p>${esc(x.t)} is now <b>${x.p}% verified</b> (${x.v} of ${x.n}).</p></div>
+ <div class="card"><b>${left.length?`${left.length} colleague${left.length>1?"s":""} still to go`:"Everyone in your team is done"}</b>${left.map(e=>`<div class="row" style="margin-top:10px"><span>${esc(e.n)}</span><button class="btn wa sm" data-a="nudge" data-id="${S.data.indexOf(e)}">Nudge</button></div>`).join("")}</div>
+ ${left.length?`<button class="btn wa" data-a="nudge" data-id="${S.data.indexOf(left[0])}">Nudge a colleague on WhatsApp</button>`:""}<button class="btn alt" data-a="again">Done</button>`}
+const issues=e=>{const o=[];if(S.data.filter(x=>x.id===e.id).length>1)o.push("duplicate ID");const a=age(e.dob);if(a<18||a>70)o.push("DOB looks wrong");if(!e.sp)o.push("no spouse on file");return o};
+function hr(){const T=teams(),all=S.data.length,v=S.data.filter(e=>e.v).length,un=S.data.filter(e=>!e.v);
+ return `<h1>HR view</h1><p class="mut">Dummy company, 10 people. Send only verified rows to the insurer-ops team.</p>
+ <div class="card"><div class="big">${Math.round(100*v/all)}%</div><p class="mut">${v} of ${all} verified</p><div class="bar"><i style="width:${100*v/all}%"></i></div><button class="btn" data-a="export">Export clean CSV (${v} verified)</button></div>
+ <h2>Team leaderboard</h2>${T.map((x,i)=>`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start"><span class="rank">${i+1}</span><b>${esc(x.t)}</b></div><b>${x.p}%</b></div><div class="bar"><i style="width:${x.p}%"></i></div><p class="mut">${x.v} of ${x.n} verified</p></div>`).join("")}
+ <h2>Not yet verified (${un.length})</h2>${un.map(e=>`<div class="card"><div class="row"><div><b>${esc(e.n)}</b><div class="mut">${esc(e.t)} · ${esc(e.id)}</div>${issues(e).map(i=>`<span class="tag">${i}</span> `).join("")}</div><button class="btn wa sm" data-a="nudge" data-id="${S.data.indexOf(e)}">Nudge</button></div></div>`).join("")||`<p>Everyone has verified.</p>`}
+ <button class="btn alt" data-a="reset">Reset demo data</button>`}
+function render(){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));$("#app").innerHTML=S.tab==="hr"?hr():me();window.scrollTo(0,0)}
+
+// ---- actions ----
+function csv(){const rows=[["employee_id","team","relation","full_name","date_of_birth"]];
+ S.data.filter(e=>e.v).forEach(e=>{rows.push([e.id,e.t,"self",e.n,e.dob]);if(e.sp)rows.push([e.id,e.t,"spouse",e.sp.n,e.sp.dob]);e.kids.forEach(k=>rows.push([e.id,e.t,"child",k.n,k.dob]))});
+ const b=new Blob([rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="clean_members.csv";a.click();toast(`Exported ${rows.length-1} rows. ${S.data.filter(e=>!e.v).length} unverified people held back.`)}
+function nudge(i){const e=S.data[i],x=tp(e.t),m=`Hi ${e.n.split(" ")[0]}! ${x.p}% of ${e.t} has verified their insurance details. It takes under a minute and your e-card will be ready on 1 April. Your turn: ${location.href.split("#")[0]}`;
+ window.open("https://wa.me/?text="+encodeURIComponent(m),"_blank","noopener")}
+function guardErr(step){S.tried=true;const p=firstErr(step);if(p){render();const b=document.querySelector(".bad");if(b)b.focus();toast("Fix the highlighted field first.");return true}S.tried=false;return false}
+document.addEventListener("click",ev=>{
+ const tb=ev.target.closest("nav button");if(tb){S.tab=tb.dataset.tab;render();return}
+ const el=ev.target.closest("[data-a]");if(!el)return;const a=el.dataset.a;
+ if(a==="start"){S.me=S.data[+$("#who").value];const m=S.me;S.d={n:m.n,id:m.id,dob:iso2t(m.dob),sp:m.sp?{n:m.sp.n,dob:iso2t(m.sp.dob)}:null,kids:m.kids.map(k=>({n:k.n,dob:iso2t(k.dob)}))};S.step=0;S.tried=false}
+ else if(a==="next0"){if(guardErr(0))return;S.step=1}
+ else if(a==="back"){S.step=0;S.tried=false}
+ else if(a==="addsp")S.d.sp={n:"",dob:""};
+ else if(a==="rmsp")S.d.sp=null;
+ else if(a==="addkid")S.d.kids.push({n:"",dob:""});
+ else if(a==="rmkid")S.d.kids.splice(+el.dataset.i,1);
+ else if(a==="finish"){if(guardErr(0)||guardErr(1))return;const d=S.d;Object.assign(S.me,{n:d.n.trim(),id:d.id,dob:t2iso(d.dob),sp:d.sp?{n:d.sp.n.trim(),dob:t2iso(d.sp.dob)}:null,kids:d.kids.map(k=>({n:k.n.trim(),dob:t2iso(k.dob)})),v:1});persist();S.step=2}
+ else if(a==="again"){S.me=null;S.d=null;S.step=0}
+ else if(a==="nudge"){nudge(+el.dataset.id);return}
+ else if(a==="export"){csv();return}
+ else if(a==="reset"){S.data=clone(SEED);persist();S.me=null;toast("Demo data reset.")}
+ render()});
+document.addEventListener("input",ev=>{const el=ev.target,p=el.dataset.p;if(!p)return;let v=el.value;
+ if(p.endsWith("dob")){v=v.replace(/\D/g,"").slice(0,8).replace(/^(\d{2})(\d)/,"$1/$2").replace(/^(\d{2}\/\d{2})(\d)/,"$1/$2");el.value=v}
+ if(p.endsWith("id"))v=v.toUpperCase(),el.value=v;
+ const[o,k]=ref(p);o[k]=v;const e=(v||S.tried)?check(p,v):"";el.classList.toggle("bad",!!e);el.nextElementSibling.textContent=e});
+render();
+</script></body></html>
